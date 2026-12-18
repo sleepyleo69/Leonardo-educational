@@ -1,160 +1,91 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Neon Dodger</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background-color: #0d1117;
-      color: #fff;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      height: 100vh;
-      overflow: hidden;
-      font-family: system-ui, -apple-system, sans-serif;
-      user-select: none;
-      touch-action: none;
-    }
-    canvas {
-      background-color: #161b22;
-      border: 2px solid #30363d;
-      border-radius: 8px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
-      max-width: 95vw;
-      max-height: 75vh;
-    }
-    p {
-      margin-top: 12px;
-      color: #8b949e;
-      font-size: 14px;
-      text-align: center;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Leo's Arcade & Study Hub</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0b0f19;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;user-select:none;touch-action:none}
+header{width:100%;max-width:500px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1f2937}
+h1{font-size:20px;color:#38bdf8}
+button{background:#1e293b;color:#fff;border:1px solid #334155;padding:8px 14px;border-radius:8px;font-weight:700}
+#menu{width:100%;max-width:500px;padding:20px;display:grid;gap:14px}
+.card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:18px;display:block;text-decoration:none}
+.card h2{font-size:18px;color:#38bdf8;margin-bottom:4px}
+.card p{font-size:13px;color:#94a3b8}
+#play{display:none;flex-direction:column;align-items:center;padding:14px}
+#hud{width:360px;max-width:92vw;display:flex;justify-content:space-between;margin-bottom:10px;font-weight:700}
+canvas{background:#111827;border:2px solid #1f2937;border-radius:12px;max-width:92vw;max-height:68vh}
+#tip{margin-top:10px;color:#94a3b8;font-size:13px}
+</style>
 </head>
 <body>
-
-  <canvas id="game" width="600" height="400"></canvas>
-  <p>Drag / Tap sides to move &nbsp;|&nbsp; Keyboard: <b>Arrows</b> or <b>A / D</b></p>
-
-  <script>
-    const canvas = document.getElementById("game");
-    const ctx = canvas.getContext("2d");
-
-    let player, hazards, score, highScore = 0, gameOver, keys = {}, touchX = null;
-
-    function reset() {
-      player = { x: 280, y: 350, w: 40, h: 20, speed: 6 };
-      hazards = [];
-      score = 0;
-      gameOver = false;
-    }
-
-    window.addEventListener("keydown", e => {
-      keys[e.key] = true;
-      if (gameOver && e.code === "Space") reset();
-    });
-    window.addEventListener("keyup", e => keys[e.key] = false);
-
-    function handleTouch(e) {
-      e.preventDefault();
-      if (gameOver) {
-        reset();
-        return;
-      }
-      const rect = canvas.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      touchX = ((clientX - rect.left) / rect.width) * canvas.width;
-    }
-
-    canvas.addEventListener("touchstart", handleTouch, { passive: false });
-    canvas.addEventListener("touchmove", handleTouch, { passive: false });
-    canvas.addEventListener("touchend", () => touchX = null);
-    canvas.addEventListener("mousedown", handleTouch);
-
-    function update() {
-      if (gameOver) return;
-
-      if ((keys["ArrowLeft"] || keys["a"] || keys["A"]) && player.x > 0) player.x -= player.speed;
-      if ((keys["ArrowRight"] || keys["d"] || keys["D"]) && player.x + player.w < canvas.width) player.x += player.speed;
-
-      if (touchX !== null) {
-        const target = touchX - player.w / 2;
-        player.x += (target - player.x) * 0.25;
-        if (player.x < 0) player.x = 0;
-        if (player.x + player.w > canvas.width) player.x = canvas.width - player.w;
-      }
-
-      if (Math.random() < 0.04 + score * 0.0001) {
-        hazards.push({
-          x: Math.random() * (canvas.width - 25),
-          y: -25,
-          size: 25,
-          speed: 3 + Math.random() * 3 + score * 0.01
-        });
-      }
-
-      for (let i = hazards.length - 1; i >= 0; i--) {
-        const h = hazards[i];
-        h.y += h.speed;
-
-        if (
-          player.x < h.x + h.size &&
-          player.x + player.w > h.x &&
-          player.y < h.y + h.size &&
-          player.y + player.h > h.y
-        ) {
-          gameOver = true;
-          if (score > highScore) highScore = score;
-        }
-
-        if (h.y > canvas.height) {
-          hazards.splice(i, 1);
-          score++;
-        }
-      }
-    }
-
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      ctx.fillStyle = "#58a6ff";
-      ctx.fillRect(player.x, player.y, player.w, player.h);
-
-      ctx.fillStyle = "#f85149";
-      hazards.forEach(h => ctx.fillRect(h.x, h.y, h.size, h.size));
-
-      ctx.fillStyle = "#fff";
-      ctx.font = "bold 18px system-ui, sans-serif";
-      ctx.textAlign = "left";
-      ctx.fillText(`Score: ${score}`, 16, 30);
-      ctx.textAlign = "right";
-      ctx.fillText(`Best: ${highScore}`, canvas.width - 16, 30);
-
-      if (gameOver) {
-        ctx.fillStyle = "rgba(13, 17, 23, 0.8)";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#fff";
-        ctx.textAlign = "center";
-        ctx.font = "bold 36px system-ui, sans-serif";
-        ctx.fillText("GAME OVER", canvas.width / 2, 180);
-        ctx.font = "18px system-ui, sans-serif";
-        ctx.fillStyle = "#8b949e";
-        ctx.fillText("Tap screen or press SPACE to play again", canvas.width / 2, 220);
-      }
-    }
-
-    function loop() {
-      update();
-      draw();
-      requestAnimationFrame(loop);
-    }
-
-    reset();
-    loop();
-  </script>
+<header><h1>LEO'S ARCADE</h1><button id="back" style="display:none" onclick="home()">← Menu</button></header>
+<div id="menu">
+  <div class="card" onclick="run(1)"><h2>Star Hopper</h2><p>Tap screen to jet through plasma gates.</p></div>
+  <div class="card" onclick="run(2)"><h2>Cyber Viper</h2><p>Swipe anywhere to steer and collect cores.</p></div>
+  <div class="card" onclick="run(3)"><h2>Prism Smash</h2><p>Drag your shield to shatter neon bricks.</p></div>
+  <a class="card" href="more.html"><h2 style="color:#a855f7">More Games (Page 2) →</h2><p>Play Cosmic Pong, Meteor Dash & Target Blitz.</p></a>
+  <a class="card" href="study.html"><h2 style="color:#34d399">Study Helper AI →</h2><p>Step-by-step math solver & topic explanations.</p></a>
+</div>
+<div id="play">
+  <div id="hud"><span id="sc">Score: 0</span><button onclick="run(cur)">Restart</button></div>
+  <canvas id="c" width="360" height="460"></canvas>
+  <p id="tip"></p>
+</div>
+<script>
+const c=document.getElementById("c"),x=c.getContext("2d"),sc=document.getElementById("sc"),tip=document.getElementById("tip");
+let cur=0,loopId=0,score=0;
+const addSc=n=>{score+=n;sc.textContent="Score: "+score;};
+function stop(){cancelAnimationFrame(loopId);clearInterval(loopId);c.onpointerdown=c.onpointermove=null;}
+function home(){stop();document.getElementById("menu").style.display="grid";document.getElementById("play").style.display="none";document.getElementById("back").style.display="none";}
+function over(m){x.fillStyle="rgba(11,15,25,.82)";x.fillRect(0,0,360,460);x.fillStyle="#fff";x.textAlign="center";x.font="bold 26px sans-serif";x.fillText("GAME OVER",180,210);x.font="14px sans-serif";x.fillStyle="#94a3b8";x.fillText(m,180,240);}
+function run(id){
+  stop();cur=id;score=0;addSc(0);
+  document.getElementById("menu").style.display="none";document.getElementById("play").style.display="flex";document.getElementById("back").style.display="block";
+  if(id===1){
+    tip.textContent="Tap screen to boost";let y=220,vy=0,g=[],f=0,dead=0;
+    c.onpointerdown=e=>{e.preventDefault();dead?run(1):vy=-6.8;};
+    (function l(){
+      x.fillStyle="#0b0f19";x.fillRect(0,0,360,460);
+      if(!dead){f++;vy+=.36;y+=vy;if(f%90===0)g.push({x:360,y:70+Math.random()*210,p:0});
+      g.forEach(o=>{o.x-=2.7;if(!o.p&&o.x+40<80){o.p=1;addSc(1);}if(92>o.x&&68<o.x+40&&(y-12<o.y||y+12>o.y+130))dead=1;});
+      if(y<12||y>448)dead=1;}
+      x.fillStyle="#38bdf8";g.forEach(o=>{x.fillRect(o.x,0,40,o.y);x.fillRect(o.x,o.y+130,40,460);});
+      x.fillStyle="#fbbf24";x.beginPath();x.arc(80,y,12,0,7);x.fill();
+      dead?over("Tap screen to play again"):loopId=requestAnimationFrame(l);
+    })();
+  }
+  if(id===2){
+    tip.textContent="Swipe anywhere to turn";let s=[{x:9,y:11},{x:8,y:11}],d={x:1,y:0},nd=d,fd={x:14,y:11},sx=0,sy=0,dead=0;
+    c.onpointerdown=e=>{if(dead)run(2);sx=e.clientX;sy=e.clientY;};
+    c.onpointermove=e=>{if(!sx)return;let dx=e.clientX-sx,dy=e.clientY-sy;if(Math.hypot(dx,dy)>20){nd=Math.abs(dx)>Math.abs(dy)?{x:dx>0?1:-1,y:0}:{x:0,y:dy>0?1:-1};if(nd.x===-d.x&&nd.y===-d.y)nd=d;sx=0;}};
+    loopId=setInterval(()=>{
+      if(dead)return;d=nd;let h={x:s[0].x+d.x,y:s[0].y+d.y};
+      if(h.x<0||h.x>17||h.y<0||h.y>22||s.some(p=>p.x===h.x&&p.y===h.y)){dead=1;over("Tap board to play again");return;}
+      s.unshift(h);if(h.x===fd.x&&h.y===fd.y){addSc(10);fd={x:Math.floor(Math.random()*18),y:Math.floor(Math.random()*23)};}else s.pop();
+      x.fillStyle="#0b0f19";x.fillRect(0,0,360,460);x.fillStyle="#f43f5e";x.fillRect(fd.x*20+2,fd.y*20+2,16,16);
+      x.fillStyle="#34d399";s.forEach(p=>x.fillRect(p.x*20+1,p.y*20+1,18,18));
+    },130);
+  }
+  if(id===3){
+    tip.textContent="Drag finger to move shield";let px=130,bx=180,by=300,vx=3.2,vy=-3.6,b=[],dead=0;
+    for(let r=0;r<4;r++)for(let k=0;k<6;k++)b.push({x:12+k*57,y:40+r*24,a:1,c:["#f43f5e","#fb923c","#facc15","#38bdf8"][r]});
+    const mv=e=>{let r=c.getBoundingClientRect();px=Math.max(0,Math.min(270,((e.clientX-r.left)/r.width)*360-45));};
+    c.onpointerdown=e=>{dead?run(3):mv(e);};c.onpointermove=mv;
+    (function l(){
+      x.fillStyle="#0b0f19";x.fillRect(0,0,360,460);
+      if(!dead){bx+=vx;by+=vy;if(bx<8||bx>352)vx*=-1;if(by<8)vy*=-1;
+      if(by>422&&by<438&&bx>px&&bx<px+90&&vy>0){vx=((bx-(px+45))/45)*4.5;vy=-Math.abs(vy);}
+      b.forEach(o=>{if(o.a&&bx>o.x&&bx<o.x+52&&by>o.y&&by<o.y+16){o.a=0;vy*=-1;addSc(15);}});
+      if(b.every(o=>!o.a))b.forEach(o=>o.a=1);if(by>460)dead=1;}
+      b.forEach(o=>{if(o.a){x.fillStyle=o.c;x.fillRect(o.x,o.y,52,16);}});
+      x.fillStyle="#818cf8";x.fillRect(px,430,90,12);x.fillStyle="#fff";x.beginPath();x.arc(bx,by,7,0,7);x.fill();
+      dead?over("Tap screen to play again"):loopId=requestAnimationFrame(l);
+    })();
+  }
+}
+</script>
 </body>
 </html>

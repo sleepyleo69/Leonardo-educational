@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Neon Dodger</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: #0d1117;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+      user-select: none;
+      touch-action: none;
+    }
+    canvas {
+      background-color: #161b22;
+      border: 2px solid #30363d;
+      border-radius: 8px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+      max-width: 95vw;
+      max-height: 75vh;
+    }
+    p {
+      margin-top: 12px;
+      color: #8b949e;
+      font-size: 14px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="game" width="600" height="400"></canvas>
+  <p>Drag / Tap sides to move &nbsp;|&nbsp; Keyboard: <b>Arrows</b> or <b>A / D</b></p>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    let player, hazards, score, highScore = 0, gameOver, keys = {}, touchX = null;
+
+    function reset() {
+      player = { x: 280, y: 350, w: 40, h: 20, speed: 6 };
+      hazards = [];
+      score = 0;
+      gameOver = false;
+    }
+
+    window.addEventListener("keydown", e => {
+      keys[e.key] = true;
+      if (gameOver && e.code === "Space") reset();
+    });
+    window.addEventListener("keyup", e => keys[e.key] = false);
+
+    function handleTouch(e) {
+      e.preventDefault();
+      if (gameOver) {
+        reset();
+        return;
+      }
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      touchX = ((clientX - rect.left) / rect.width) * canvas.width;
+    }
+
+    canvas.addEventListener("touchstart", handleTouch, { passive: false });
+    canvas.addEventListener("touchmove", handleTouch, { passive: false });
+    canvas.addEventListener("touchend", () => touchX = null);
+    canvas.addEventListener("mousedown", handleTouch);
+
+    function update() {
+      if (gameOver) return;
+
+      if ((keys["ArrowLeft"] || keys["a"] || keys["A"]) && player.x > 0) player.x -= player.speed;
+      if ((keys["ArrowRight"] || keys["d"] || keys["D"]) && player.x + player.w < canvas.width) player.x += player.speed;
+
+      if (touchX !== null) {
+        const target = touchX - player.w / 2;
+        player.x += (target - player.x) * 0.25;
+        if (player.x < 0) player.x = 0;
+        if (player.x + player.w > canvas.width) player.x = canvas.width - player.w;
+      }
+
+      if (Math.random() < 0.04 + score * 0.0001) {
+        hazards.push({
+          x: Math.random() * (canvas.width - 25),
+          y: -25,
+          size: 25,
+          speed: 3 + Math.random() * 3 + score * 0.01
+        });
+      }
+
+      for (let i = hazards.length - 1; i >= 0; i--) {
+        const h = hazards[i];
+        h.y += h.speed;
+
+        if (
+          player.x < h.x + h.size &&
+          player.x + player.w > h.x &&
+          player.y < h.y + h.size &&
+          player.y + player.h > h.y
+        ) {
+          gameOver = true;
+          if (score > highScore) highScore = score;
+        }
+
+        if (h.y > canvas.height) {
+          hazards.splice(i, 1);
+          score++;
+        }
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#58a6ff";
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+
+      ctx.fillStyle = "#f85149";
+      hazards.forEach(h => ctx.fillRect(h.x, h.y, h.size, h.size));
+
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 18px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`Score: ${score}`, 16, 30);
+      ctx.textAlign = "right";
+      ctx.fillText(`Best: ${highScore}`, canvas.width - 16, 30);
+
+      if (gameOver) {
+        ctx.fillStyle = "rgba(13, 17, 23, 0.8)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#fff";
+        ctx.textAlign = "center";
+        ctx.font = "bold 36px system-ui, sans-serif";
+        ctx.fillText("GAME OVER", canvas.width / 2, 180);
+        ctx.font = "18px system-ui, sans-serif";
+        ctx.fillStyle = "#8b949e";
+        ctx.fillText("Tap screen or press SPACE to play again", canvas.width / 2, 220);
+      }
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    reset();
+    loop();
+  </script>
+</body>
+</html>
